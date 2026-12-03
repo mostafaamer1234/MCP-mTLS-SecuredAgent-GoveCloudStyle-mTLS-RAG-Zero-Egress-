@@ -1,20 +1,43 @@
-# Authorization policy. Tokens are stored only as SHA-256 hashes.
-# The three tokens below are DEVELOPMENT tokens documented in the README;
-# replace them (or swap PolicyTokenVerifier for your IdP's JWT verifier) before any real use.
+# Least-privilege authorization policy (version 2).
+#
+# Identity comes from the client certificate, not from a bearer token: the TLS handshake
+# proves the caller holds the private key for a certificate issued by our private CA, and
+# the certificate's CN (plus its SPIFFE URI SAN, when listed) selects the principal below.
+#
+# Deny by default:
+#   - a certificate whose CN is not listed here gets no tools (403 on every call);
+#   - a tool that is not declared under `tools:` is denied for everyone;
+#   - a principal can call exactly the tools in its `tools:` list.
 
-tokens:
-  - client_id: research-agent          # token: dev-research-token
-    token_sha256: 669b5310cb56b25130bc08f0d4d4054b32dc9fb976bcedcfdb17b955e8bd6093
-    scopes: [search_docs, rag_answer]
-  - client_id: readonly-agent          # token: dev-readonly-token
-    token_sha256: a91e970ba6ba154be9a86febe073a511fc3bbd3c069dfb7d9a10e1acddb2bc8d
-    scopes: [search_docs]
-  - client_id: auditor                 # token: dev-auditor-token
-    token_sha256: 98cf681f2a5cde03b61e87f21f50956519de249c09b0b0c5af316ce8ddd861a7
-    scopes: [audit_status]
+version: 2
 
-# Every tool must be listed here; unlisted tools are denied for everyone.
 tools:
-  search_docs: {scope: search_docs}
-  rag_answer: {scope: rag_answer}
-  audit_status: {scope: audit_status}
+  search_docs: {description: "Ranked passages from the internal corpus"}
+  rag_answer: {description: "Grounded answer with citations"}
+  audit_status: {description: "Audit chain verification and recent records"}
+
+principals:
+  research-agent:
+    match:
+      common_name: research-agent
+      uri_san: spiffe://govcloud-mcp.local/agent/research-agent
+    tools: [search_docs, rag_answer]
+
+  readonly-agent:
+    match:
+      common_name: readonly-agent
+      uri_san: spiffe://govcloud-mcp.local/agent/readonly-agent
+    tools: [search_docs]
+
+  auditor:
+    match:
+      common_name: auditor
+      uri_san: spiffe://govcloud-mcp.local/agent/auditor
+    tools: [audit_status]
+
+  monitor:  # Prometheus scraper / health checks: no tools, may read /metrics
+    match:
+      common_name: monitor
+      uri_san: spiffe://govcloud-mcp.local/agent/monitor
+    tools: []
+    capabilities: [metrics]

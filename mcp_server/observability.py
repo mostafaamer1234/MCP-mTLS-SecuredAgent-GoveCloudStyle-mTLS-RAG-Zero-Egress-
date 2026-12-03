@@ -61,7 +61,7 @@ def trace_from_scope(scope: dict[str, Any] | None) -> TraceContext | None:
 
 
 # --- logging -------------------------------------------------------------------------------
-_RESERVED = set(vars(logging.LogRecord("", 0, "", 0, "", None, None))) | {"message", "asctime"}
+_RESERVED = set(vars(logging.LogRecord("", 0, "", 0, "", None, None))) | {"message", "asctime", "color_message"}
 
 
 class JsonFormatter(logging.Formatter):

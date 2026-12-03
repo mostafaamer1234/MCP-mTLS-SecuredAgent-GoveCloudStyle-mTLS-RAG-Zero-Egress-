@@ -51,25 +51,25 @@ def cited_ids(text: str) -> set[int]:
 
 
 def extractive_answer(query: str, hits: list[Hit], max_sentences: int = 3) -> str:
+    """Pick the sentences that share the most query terms, then present them in source order."""
     terms = set(tokenize(query))
     scored: list[tuple[float, int, int, str]] = []
     for idx, hit in enumerate(hits, start=1):
         for pos, sent in enumerate(split_sentences(hit.chunk.text)):
             overlap = len(terms & set(tokenize(sent)))
             if overlap:
-                # more shared terms first; then the better-ranked source; then earlier sentences
-                scored.append((overlap + hit.score / 10, -idx, -pos, sent))
-    scored.sort(reverse=True)
-    picked: list[str] = []
+                scored.append((overlap + hit.score / 10, idx, pos, sent))
+    # more shared terms first; ties go to the better-ranked source, then the earlier sentence
+    scored.sort(key=lambda t: (-t[0], t[1], t[2]))
+    picked: list[tuple[int, int, str]] = []
     seen: set[str] = set()
-    for _, neg_idx, _, sent in scored:
-        if sent in seen:
-            continue
-        seen.add(sent)
-        picked.append(f"{sent} [{-neg_idx}]")
+    for _, idx, pos, sent in scored:
+        if sent not in seen:
+            seen.add(sent)
+            picked.append((idx, pos, sent))
         if len(picked) == max_sentences:
             break
-    return " ".join(picked)
+    return " ".join(f"{sent} [{idx}]" for idx, _, sent in sorted(picked))
 
 
 def build_prompt(query: str, hits: list[Hit]) -> str:

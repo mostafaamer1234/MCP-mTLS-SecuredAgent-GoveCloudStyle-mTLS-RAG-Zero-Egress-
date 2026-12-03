@@ -114,3 +114,22 @@ def test_llm_answer_and_fallback(retriever):
     text, gen = asyncio.run(generate_answer(q, hits, FakeLLM([LLMUnavailable("down")])))
     assert gen == "extractive (llm unavailable)" and cited_ids(text)
     assert asyncio.run(generate_answer(q, [], None))[1] == "none"
+
+
+LOCAL_MODEL = ROOT / "models" / "all-MiniLM-L6-v2"
+
+
+@pytest.mark.skipif(not LOCAL_MODEL.is_dir(), reason="local embedding model not provisioned (scripts/fetch_embedding_model.py)")
+def test_local_sentence_transformer_loads_and_runs_with_egress_blocked():
+    pytest.importorskip("sentence_transformers")
+    from mcp_server import egress
+
+    # Load and query the real model with the zero-egress guard active: any attempt to reach
+    # the Hub (or anywhere else) would raise EgressBlocked and fail this test.
+    with egress.guard(egress.EgressPolicy.from_allowlist([])) as policy:
+        embedder = build_embedder("sentence-transformers", str(LOCAL_MODEL))
+        retriever = HybridRetriever(load_corpus(ROOT / "corpus"), embedder)
+        cases = load_cases()
+        dense, bm25, hybrid = (evaluate(retriever, cases, m) for m in ("dense", "bm25", "hybrid"))
+    assert embedder.name.startswith("st:") and not policy.blocked
+    assert hybrid.recall_at_3 >= bm25.recall_at_3 and dense.recall_at_3 >= 0.9

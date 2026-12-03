@@ -67,7 +67,8 @@ class SentenceTransformerEmbedder:
         from sentence_transformers import SentenceTransformer  # optional dependency
 
         self._model = SentenceTransformer(model_path, device="cpu")
-        self.dim = int(self._model.get_sentence_embedding_dimension() or 0)
+        dimension = getattr(self._model, "get_embedding_dimension", None) or self._model.get_sentence_embedding_dimension
+        self.dim = int(dimension() or 0)
         self.name = f"st:{os.path.basename(model_path.rstrip('/'))}"
 
     def embed(self, texts: list[str]) -> np.ndarray:

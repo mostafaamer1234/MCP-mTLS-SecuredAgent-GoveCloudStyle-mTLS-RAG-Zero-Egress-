@@ -31,3 +31,6 @@ dist/
 *.tfstate.*
 terraform.tfvars
 crash.log
+
+# Local embedding models (provisioned by scripts/fetch_embedding_model.py)
+models/

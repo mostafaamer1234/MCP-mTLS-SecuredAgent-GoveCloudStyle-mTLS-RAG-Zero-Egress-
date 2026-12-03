@@ -2,7 +2,7 @@
 PY ?= .venv/bin/python
 TF_DIR := infra/terraform
 
-.PHONY: help venv install certs run agent agent-readonly agent-auditor test test-unit lint fmt eval audit-verify audit-anchor tf-fmt tf-validate docker-build compose-up compose-agent site clean
+.PHONY: help venv install certs run agent agent-readonly agent-auditor test test-unit lint fmt eval model eval-model audit-verify audit-anchor tf-fmt tf-validate docker-build compose-up compose-agent site clean
 
 help:  ## list targets
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | sed "s/:.*##/ -/"
@@ -45,6 +45,13 @@ fmt:  ## apply ruff formatting (and terraform fmt if installed)
 
 eval:  ## retrieval evaluation: recall@k and MRR for bm25 / dense / hybrid
 	$(PY) -m eval.run_retrieval_eval
+
+model:  ## provision the optional local embedding model (the only step that downloads; run outside the boundary)
+	$(PY) -m pip install ".[embeddings]"
+	$(PY) scripts/fetch_embedding_model.py --out models/all-MiniLM-L6-v2
+
+eval-model:  ## retrieval evaluation with the local MiniLM model
+	$(PY) -m eval.run_retrieval_eval --embedder sentence-transformers --model-path models/all-MiniLM-L6-v2
 
 audit-verify:  ## verify the local audit log hash chain
 	$(PY) -m mcp_server.audit_cli verify logs/audit.jsonl

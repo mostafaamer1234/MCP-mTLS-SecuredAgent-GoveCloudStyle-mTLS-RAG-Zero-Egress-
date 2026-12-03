@@ -11,7 +11,8 @@
 # Logs (including every audit record) go to CloudWatch Logs; metric filters + alarms flag
 # denials and egress blocks; a subscription ships audit records to S3 with Object Lock.
 #
-# This configuration is validated (terraform fmt / validate) but has not been applied.
+# CI runs terraform fmt -check and validate (no backend, no credentials); tests/test_infra.py
+# checks the security invariants. This stack has never been planned or applied.
 
 data "aws_partition" "current" {}
 data "aws_region" "current" {}

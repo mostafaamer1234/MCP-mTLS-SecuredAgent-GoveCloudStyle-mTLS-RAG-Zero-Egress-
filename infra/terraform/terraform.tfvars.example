@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. This stack has never been applied by the author.
+region              = "us-gov-west-1"
+name                = "govmcp"
+api_domain_name     = "mcp.example.gov"
+api_certificate_arn = "arn:aws-us-gov:acm:us-gov-west-1:111122223333:certificate/00000000-0000-0000-0000-000000000000"
+container_image     = "111122223333.dkr.ecr.us-gov-west-1.amazonaws.com/govmcp/mcp-server@sha256:<digest>"
+alarm_email         = ""

@@ -32,7 +32,7 @@ class Settings:
     egress_block_subprocess: bool = True
     identity_source: Literal["tls", "gateway"] = "tls"
     gateway_subject_header: str = "x-client-cert-subject"
-    gateway_fingerprint_header: str | None = "x-client-cert-fingerprint"
+    gateway_serial_header: str | None = "x-client-cert-serial"
     trusted_proxy_cidrs: tuple[str, ...] = ()
     allowed_hosts: tuple[str, ...] = ("localhost:*", "127.0.0.1:*", "mcp-server:*")
     embedder: Literal["hashing", "sentence-transformers"] = "hashing"
@@ -59,7 +59,7 @@ class Settings:
             egress_block_subprocess=_bool("EGRESS_BLOCK_SUBPROCESS", True),
             identity_source=os.getenv("IDENTITY_SOURCE", "tls"),  # type: ignore[arg-type]
             gateway_subject_header=os.getenv("GATEWAY_SUBJECT_HEADER", "x-client-cert-subject"),
-            gateway_fingerprint_header=os.getenv("GATEWAY_FINGERPRINT_HEADER", "x-client-cert-fingerprint") or None,
+            gateway_serial_header=os.getenv("GATEWAY_SERIAL_HEADER", "x-client-cert-serial") or None,
             trusted_proxy_cidrs=_list("TRUSTED_PROXY_CIDRS"),
             allowed_hosts=_list("ALLOWED_HOSTS", "localhost:*,127.0.0.1:*,mcp-server:*"),
             embedder=os.getenv("EMBEDDER", "hashing"),  # type: ignore[arg-type]

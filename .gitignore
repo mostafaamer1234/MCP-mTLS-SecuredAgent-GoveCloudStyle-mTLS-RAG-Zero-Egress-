@@ -24,3 +24,10 @@ venv/
 build/
 dist/
 .vercel
+
+# Terraform (never commit state or real variable files)
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+crash.log

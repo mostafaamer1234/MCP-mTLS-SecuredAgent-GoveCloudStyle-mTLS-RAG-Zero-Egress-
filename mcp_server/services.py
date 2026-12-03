@@ -55,7 +55,7 @@ class Services:
 
         resolver: IdentityResolver
         if settings.identity_source == "gateway":
-            resolver = GatewayHeaderIdentityResolver(settings.gateway_subject_header, settings.trusted_proxy_cidrs, settings.gateway_fingerprint_header)
+            resolver = GatewayHeaderIdentityResolver(settings.gateway_subject_header, settings.trusted_proxy_cidrs, settings.gateway_serial_header)
         else:
             resolver = TlsIdentityResolver()
 

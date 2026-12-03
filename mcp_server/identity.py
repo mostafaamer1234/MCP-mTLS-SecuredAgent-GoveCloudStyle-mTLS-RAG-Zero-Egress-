@@ -6,7 +6,8 @@ Two sources, one result type:
   chain against the private CA; we read the verified peer certificate from the ASGI TLS
   extension and turn it into a `ClientIdentity`.
 * `GatewayHeaderIdentityResolver` (AWS deployment): API Gateway terminates mTLS and
-  forwards the verified subject DN in a header it overwrites. The header is trusted only
+  forwards the verified subject DN and serial in headers it overwrites (see
+  infra/terraform/apigw.tf). The header is trusted only
   when the TCP peer is inside the configured proxy CIDRs, so a caller that reaches the
   service directly cannot forge an identity.
 
@@ -62,19 +63,23 @@ class ClientIdentity:
         return cls.from_certificate(x509.load_pem_x509_certificate(pem.encode() if isinstance(pem, str) else pem))
 
     @classmethod
-    def from_subject_dn(cls, dn: str, *, uri_sans: Iterable[str] = (), fingerprint: str | None = None) -> ClientIdentity:
+    def from_subject_dn(cls, dn: str, *, uri_sans: Iterable[str] = (), serial: str | None = None) -> ClientIdentity:
         name = x509.Name.from_rfc4514_string(dn)
         cns = name.get_attributes_for_oid(NameOID.COMMON_NAME)
         return cls(
             common_name=str(cns[0].value) if cns else None,
             subject=name.rfc4514_string(),
             uri_sans=tuple(uri_sans),
-            fingerprint_sha256=fingerprint,
+            serial=serial,
             source="gateway",
         )
 
-    def summary(self) -> dict[str, Any]:
-        return {"cn": self.common_name, "fingerprint": self.fingerprint_sha256, "source": self.source}
+    @property
+    def cert_ref(self) -> str | None:
+        """What the audit log records about the certificate: its SHA-256, or the serial when only that is known."""
+        if self.fingerprint_sha256:
+            return self.fingerprint_sha256
+        return f"serial:{self.serial}" if self.serial else None
 
 
 class IdentityResolver(Protocol):
@@ -98,9 +103,9 @@ class TlsIdentityResolver:
 class GatewayHeaderIdentityResolver:
     """Trusts a subject-DN header only from the gateway / load balancer network."""
 
-    def __init__(self, header: str, trusted_proxies: Iterable[str], fingerprint_header: str | None = None):
+    def __init__(self, header: str, trusted_proxies: Iterable[str], serial_header: str | None = None):
         self.header = header.lower().encode()
-        self.fingerprint_header = fingerprint_header.lower().encode() if fingerprint_header else None
+        self.serial_header = serial_header.lower().encode() if serial_header else None
         self.trusted = [ipaddress.ip_network(c, strict=False) for c in trusted_proxies]
         if not self.trusted:
             raise ValueError("gateway identity requires at least one trusted proxy CIDR")
@@ -122,9 +127,9 @@ class GatewayHeaderIdentityResolver:
         dn = headers.get(self.header)
         if not dn:
             return None
-        fp = headers.get(self.fingerprint_header).decode() if self.fingerprint_header and headers.get(self.fingerprint_header) else None
+        serial = headers.get(self.serial_header) if self.serial_header else None
         try:
-            return ClientIdentity.from_subject_dn(dn.decode(), fingerprint=fp)
+            return ClientIdentity.from_subject_dn(dn.decode(), serial=serial.decode() if serial else None)
         except ValueError:
             return None
 

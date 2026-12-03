@@ -1,54 +1,84 @@
 from __future__ import annotations
 
-import os
+import contextlib
 import socket
 import threading
 import time
+from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 import uvicorn
 
 ROOT = Path(__file__).resolve().parent.parent
+TEST_HMAC_KEY = "test-only-audit-hmac-key"  # noqa: S105 - not a secret, used only by the test server
 
 
-def _free_port() -> int:
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
 
 
 @pytest.fixture(scope="session")
-def certs(tmp_path_factory):
-    from mcp_server.tls import CertPaths
+def cert_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     from scripts.gen_certs import generate
 
-    out = generate(tmp_path_factory.mktemp("certs"))
-    return CertPaths.under(out)
+    return generate(tmp_path_factory.mktemp("certs"))
 
 
 @pytest.fixture(scope="session")
-def live_server(certs, tmp_path_factory):
-    """Run the real server over HTTPS with client certificates required, in a background thread."""
-    from mcp.server.transport_security import TransportSecuritySettings
+def live_server(cert_dir: Path, tmp_path_factory: pytest.TempPathFactory) -> Any:
+    """The real FastAPI + MCP app under uvicorn over HTTPS with client certificates required."""
+    from mcp_server.app import create_app
+    from mcp_server.settings import Settings
+    from mcp_server.tls import ServerCerts, server_ssl_kwargs
 
-    from mcp_server.server import create_server
-    from mcp_server.tls import uvicorn_ssl_kwargs
-
-    os.environ["ZERO_EGRESS"] = "1"
-    port = _free_port()
+    port = free_port()
     audit_path = tmp_path_factory.mktemp("audit") / "audit.jsonl"
-    mcp = create_server(audit_path=audit_path, server_url=f"https://localhost:{port}")
-    app = mcp.streamable_http_app(transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=[f"localhost:{port}"]))
-    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", **uvicorn_ssl_kwargs(certs))
+    settings = Settings(
+        audit_log=audit_path,
+        audit_hmac_key=TEST_HMAC_KEY,
+        audit_fsync=False,
+        zero_egress=True,
+        allowed_hosts=(f"localhost:{port}",),
+        log_json=True,
+    )
+    app = create_app(settings)
+    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", lifespan="on", **server_ssl_kwargs(ServerCerts.under(cert_dir)))
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
-    deadline = time.time() + 15
+    deadline = time.time() + 20
     while not server.started:
-        if time.time() > deadline:
+        if time.time() > deadline or not thread.is_alive():
             raise RuntimeError("server did not start")
         time.sleep(0.05)
-    yield {"url": f"https://localhost:{port}/mcp", "audit_path": audit_path}
+    yield {
+        "base": f"https://localhost:{port}",
+        "url": f"https://localhost:{port}/mcp",
+        "audit_path": audit_path,
+        "services": app.state.services,
+        "cert_dir": cert_dir,
+    }
     server.should_exit = True
-    thread.join(timeout=5)
+    thread.join(timeout=10)
+
+
+@contextlib.asynccontextmanager
+async def mcp_session(live: dict[str, Any], identity: str, trace_id: str | None = None) -> AsyncIterator[Any]:
+    from mcp import Client
+    from mcp.client.streamable_http import streamable_http_client
+
+    from agents.orchestrator import mtls_http_client
+    from mcp_server.tls import ClientCerts
+
+    async with mtls_http_client(ClientCerts.for_identity(live["cert_dir"], identity), trace_id=trace_id) as http:
+        async with Client(streamable_http_client(live["url"], http_client=http)) as client:
+            yield client

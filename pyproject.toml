@@ -1,22 +1,34 @@
 [project]
 name = "govcloud-mcp-agent"
-version = "1.0.0"
-description = "MCP tool server with mutual TLS, scoped tokens, zero-egress enforcement, grounded RAG, and a tamper-evident audit log"
+version = "2.0.0"
+description = "MCP tool server on FastAPI with certificate-bound identity (mTLS), least-privilege tools, offline hybrid RAG, zero-egress enforcement and a hash-chained audit log"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=2.3,<3",
+    "fastapi>=0.115",
     "uvicorn>=0.30",
     "httpx>=0.27",
+    "httpx2>=2.16",          # transport used by the MCP SDK client; imported directly by the agent
     "pydantic>=2.7",
     "pyyaml>=6",
     "rank-bm25>=0.2.2",
+    "numpy>=1.26",
     "cryptography>=42",
+    "prometheus-client>=0.20",
+    "jsonschema>=4.21",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.23", "anyio>=4", "ruff>=0.6"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "anyio>=4", "ruff>=0.6", "python-hcl2>=7"]
+# Real local embedding model. The model directory must be provisioned ahead of time
+# (EMBEDDING_MODEL_PATH); nothing is downloaded at runtime.
+embeddings = ["sentence-transformers>=3"]
+
+[project.scripts]
+govmcp-audit = "mcp_server.audit_cli:main"
+govmcp-agent = "agents.orchestrator:main"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -28,15 +40,15 @@ line-length = 160
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "S"]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
 ignore = ["S101", "S104"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S"]
+"tests/*" = ["S", "ASYNC"]
 
 [build-system]
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools]
-packages = ["mcp_server", "agents"]
+[tool.setuptools.packages.find]
+include = ["mcp_server*", "agents*", "llm*"]

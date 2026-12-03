@@ -29,7 +29,7 @@
         <label class="field">Client certificate
           <select id="cert"><option value="valid">Valid, issued by the boundary CA</option><option value="none">None presented</option><option value="foreign">Signed by an unknown CA</option></select>
         </label>
-        <label class="field">Bearer token
+        <label class="field">Identity (demo stand-in for a client certificate)
           <select id="token-preset">
             <option value="dev-research-token">research-agent · search + answer</option>
             <option value="dev-readonly-token">readonly-agent · search only</option>
@@ -38,7 +38,7 @@
           </select>
         </label>
         <input class="field-input" id="token" type="text" value="dev-research-token" spellcheck="false" autocomplete="off" hidden />
-        <p class="small">Tokens are checked against the SHA-256 hashes in <code>config/policy.yaml</code>. These three are the repository's documented development tokens.</p>
+        <p class="small">The real server takes identity only from the mTLS client certificate. Browsers cannot present one from JavaScript, so each identity here is a demo token mapped to the same tool grants as <code>config/policy.yaml</code>.</p>
       </section>
       <section class="box">
         <h2>Knowledge base <span id="kb-count"></span></h2>

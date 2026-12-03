@@ -48,16 +48,16 @@
       <table class="q-table">
         <thead><tr><th>Control</th><th>How it is enforced</th><th>Proven by</th></tr></thead>
         <tbody>
-          <tr><td>Only enrolled workloads connect</td><td>uvicorn requires a client certificate signed by a private CA</td><td><code>test_client_without_certificate_is_rejected</code></td></tr>
-          <tr><td>Authentication</td><td>Bearer tokens compared in constant time against SHA-256 hashes</td><td><code>test_invalid_token_is_rejected</code></td></tr>
-          <tr><td>Least privilege</td><td>Each tool needs a scope; unlisted tools are denied for everyone</td><td><code>test_scope_is_enforced_per_tool</code></td></tr>
-          <tr><td>Zero egress</td><td>Every <code>socket.connect</code> outside the allowlist raises and is audited</td><td><code>test_egress_guard_blocks_outbound…</code></td></tr>
-          <tr><td>Tamper-evident audit</td><td>Each record stores the previous record's hash; arguments stored as hashes</td><td><code>test_audit_chain_detects_tampering</code></td></tr>
-          <tr><td>Grounded answers</td><td>The verifier rejects uncited or out-of-range citations</td><td><code>test_verifier_requires_grounded_citations</code></td></tr>
+          <tr><td>Only enrolled workloads connect</td><td>uvicorn requires a client certificate signed by a private CA</td><td><code>test_client_without_certificate_is_rejected_in_handshake</code></td></tr>
+          <tr><td>Identity from the certificate</td><td>CN + SPIFFE URI SAN of the verified client certificate select the principal (no shared secrets)</td><td><code>test_whoami_reports_the_certificate_identity</code></td></tr>
+          <tr><td>Least privilege</td><td>Each identity is granted exact tools; anything else gets HTTP 403 and an audit record</td><td><code>test_valid_cert_but_unauthorized_tool_gets_403_and_is_audited</code></td></tr>
+          <tr><td>Zero egress</td><td>A Python audit hook refuses connects, UDP, DNS and subprocesses outside the allowlist, and audits them</td><td><code>test_outbound_call_from_a_tool_is_blocked_and_audited</code></td></tr>
+          <tr><td>Tamper-evident audit</td><td>Hash chain with sequence numbers, keyed argument digests, external anchors, verifier CLI</td><td><code>test_audit_chain_*</code>, <code>test_truncation_*</code></td></tr>
+          <tr><td>Grounded answers</td><td>Every sentence must cite a retrieved chunk; the agent re-checks the server's answer</td><td><code>test_verifier_requires_grounded_citations</code></td></tr>
           <tr><td>No secrets in git</td><td>Certificates generated at setup and ignored; CI fails on tracked key material</td><td>CI <code>security</code> job</td></tr>
         </tbody>
       </table>
-      <p class="q-note">End-to-end tests start the real server over HTTPS and talk to it with the real MCP client. There are no mocks at the transport layer.</p>
+      <p class="q-note">End-to-end tests start the real server over HTTPS and talk to it with the real MCP client. There are no mocks at the transport layer. A browser cannot present a client certificate from JavaScript, so this demo uses a stand-in token per identity with the same grants.</p>
     </section>
 
     <section class="q-wrap q-section">

@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -19,14 +23,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
       - name: Install
         run: pip install ".[dev]"
       - name: Lint
         run: |
           ruff check .
           ruff format --check .
-      - name: Tests (unit + end-to-end over mTLS)
+      - name: Tests (unit + end-to-end over real mTLS + infra policy checks)
         run: pytest -q
+      - name: Retrieval evaluation
+        run: python -m eval.run_retrieval_eval
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - name: fmt
+        run: terraform fmt -check -recursive
+      - name: validate (no backend, no credentials, never plans or applies)
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
 
   security:
     runs-on: ubuntu-latest
@@ -35,20 +59,36 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Dependency audit (advisory)
-        continue-on-error: true
+      - name: Dependency audit
         run: |
           pip install pip-audit
           pip install .
           pip-audit
-      - name: No private keys in the repo
+      - name: No private keys, certificates or secrets tracked
         run: |
-          if git ls-files | grep -E '\.(key|pem)$|(^|/)certs/'; then
-            echo "Private key material is tracked by git" && exit 1
+          if git ls-files | grep -E '\.(key|pem|tfstate)$|(^|/)certs/|(^|/)\.env$|terraform\.tfvars$'; then
+            echo "Key material, state or secrets are tracked by git" && exit 1
           fi
 
   docker:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t govcloud-mcp-agent .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: docker build -t govmcp/mcp-server:ci .
+      - name: Smoke test inside an internal-only network
+        run: |
+          pip install cryptography
+          python scripts/gen_certs.py --out certs
+          chmod 644 certs/*.key  # container user 10001 must read the mounted dev keys
+          docker network create --internal enclave
+          docker run -d --name mcp-server --network enclave -v "$PWD/certs:/certs:ro" -v audit:/app/logs --read-only --tmpfs /tmp govmcp/mcp-server:ci
+          for i in $(seq 1 30); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' mcp-server); [ "$status" = healthy ] && break; sleep 2
+          done
+          docker run --rm --network enclave -v "$PWD/certs:/certs:ro" -e MCP_URL=https://mcp-server:8443/mcp -e CERT_DIR=/certs \
+            --entrypoint python govmcp/mcp-server:ci -m agents.orchestrator "How do workloads reach KMS without internet egress?"
+          docker logs mcp-server | tail -5

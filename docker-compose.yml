@@ -1,38 +1,72 @@
-# docker compose up --build            -> MCP server only (BM25 retrieval, zero egress)
-# docker compose --profile opensearch up -> also start a private OpenSearch node
+# Zero-egress local stack. Every service sits on `enclave`, an internal-only Docker network:
+# containers can reach each other but have no route to the internet (and ports cannot be
+# published from it). Run the agent inside the network to talk to the server.
 #
-# Generate certificates first:  python scripts/gen_certs.py --out certs
+#   make certs
+#   docker compose up --build -d                                    # MCP server
+#   docker compose --profile agent run --rm agent "How do workloads reach KMS?"
+#   docker compose --profile agent run --rm agent --identity readonly-agent "..."
+#
+# Optional local LLM (planner + answers). The enclave cannot download models, so pull once
+# on a normal network into the shared volume, then start it inside the enclave:
+#   docker run --rm -v govmcp_ollama-models:/root/.ollama --entrypoint ollama ollama/ollama:0.5.7 pull llama3.2
+#   OLLAMA_URL=http://ollama:11434 EGRESS_ALLOWLIST=ollama docker compose --profile llm up -d
+
+name: govmcp
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
 
 services:
   mcp-server:
     build: .
-    ports:
-      - "8443:8443"
+    image: govmcp/mcp-server:local
+    <<: *hardening
+    networks: [enclave]
     volumes:
       - ./certs:/certs:ro
       - audit-logs:/app/logs
     environment:
       ZERO_EGRESS: "1"
+      EGRESS_ALLOWLIST: ${EGRESS_ALLOWLIST:-}
       ALLOWED_HOSTS: "localhost:*,127.0.0.1:*,mcp-server:*"
-      # Uncomment to use the OpenSearch backend (and add opensearch to EGRESS_ALLOWLIST)
-      # RETRIEVAL_BACKEND: opensearch
-      # OPENSEARCH_URL: http://opensearch:9200
-      # EGRESS_ALLOWLIST: opensearch
-    read_only: true
-    tmpfs:
-      - /tmp
+      AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:-}
+      AUDIT_STDOUT: "1"
+      OLLAMA_URL: ${OLLAMA_URL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
 
-  opensearch:
-    profiles: ["opensearch"]
-    image: opensearchproject/opensearch:2.13.0
+  agent:
+    image: govmcp/mcp-server:local
+    profiles: ["agent"]
+    <<: *hardening
+    networks: [enclave]
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+    volumes:
+      - ./certs:/certs:ro
     environment:
-      - discovery.type=single-node
-      - plugins.security.disabled=true  # local only; use fine-grained access control in production
-      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+      MCP_URL: https://mcp-server:8443/mcp
+      CERT_DIR: /certs
+      OLLAMA_URL: ${OLLAMA_URL:-}
+    entrypoint: ["python", "-m", "agents.orchestrator"]
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:9200 >/dev/null || exit 1"]
-      interval: 10s
-      retries: 30
+      disable: true
+
+  ollama:
+    image: ollama/ollama:0.5.7
+    profiles: ["llm"]
+    networks: [enclave]
+    volumes:
+      - ollama-models:/root/.ollama
+
+networks:
+  enclave:
+    internal: true
 
 volumes:
   audit-logs:
+  ollama-models:

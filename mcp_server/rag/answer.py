@@ -96,17 +96,29 @@ def check_grounding(answer: str, hits: list[Hit]) -> Grounding:
     return g
 
 
+NO_ANSWER = "The retrieved sources do not answer this question."
+
+
+def _extractive_or_none(query: str, hits: list[Hit], label: str) -> tuple[str, str]:
+    text = extractive_answer(query, hits)
+    return (text, label) if text else (NO_ANSWER, "none")
+
+
 async def generate_answer(query: str, hits: list[Hit], llm: LLMProvider | None = None) -> tuple[str, str]:
-    """Return (answer_text, generator)."""
+    """Return (answer_text, generator).
+
+    An LLM answer is only returned if it passes `check_grounding`; otherwise the extractive
+    answer is returned and the generator label says why. The model can make an answer more
+    fluent, never less supported.
+    """
     if not hits:
         return "No supporting documents were found for this question.", "none"
-    if llm is not None:
-        try:
-            return (await llm.generate(build_prompt(query, hits), system=SYSTEM_PROMPT)).strip(), llm.name
-        except LLMUnavailable:
-            fallback = extractive_answer(query, hits)
-            return (fallback, "extractive (llm unavailable)") if fallback else ("The retrieved sources do not answer this question.", "none")
-    text = extractive_answer(query, hits)
-    if not text:
-        return "The retrieved sources do not answer this question.", "none"
-    return text, "extractive"
+    if llm is None:
+        return _extractive_or_none(query, hits, "extractive")
+    try:
+        text = (await llm.generate(build_prompt(query, hits), system=SYSTEM_PROMPT)).strip()
+    except LLMUnavailable:
+        return _extractive_or_none(query, hits, "extractive (llm unavailable)")
+    if not check_grounding(text, hits).grounded:
+        return _extractive_or_none(query, hits, "extractive (llm answer failed grounding)")
+    return text, llm.name

@@ -109,10 +109,13 @@ def test_grounding_check_flags_bad_answers(retriever):
 def test_llm_answer_and_fallback(retriever):
     q = "How do workloads reach KMS?"
     hits = retriever.search(q)
-    text, gen = asyncio.run(generate_answer(q, hits, FakeLLM(["KMS is reached through VPC endpoints [1]."])))
-    assert gen == "fake" and "[1]" in text
+    supported = f"{hits[0].chunk.text.split('. ')[0]} [1]."  # paraphrase-free, so it is supported by source 1
+    text, gen = asyncio.run(generate_answer(q, hits, FakeLLM([supported])))
+    assert gen == "fake" and text == supported
     text, gen = asyncio.run(generate_answer(q, hits, FakeLLM([LLMUnavailable("down")])))
     assert gen == "extractive (llm unavailable)" and cited_ids(text)
+    text, gen = asyncio.run(generate_answer(q, hits, FakeLLM(["KMS is reached privately. Trust me."])))  # no citations
+    assert gen == "extractive (llm answer failed grounding)" and check_grounding(text, hits).grounded
     assert asyncio.run(generate_answer(q, [], None))[1] == "none"
 
 

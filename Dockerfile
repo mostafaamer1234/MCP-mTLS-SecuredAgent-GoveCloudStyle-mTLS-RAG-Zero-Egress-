@@ -9,7 +9,7 @@ WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY mcp_server ./mcp_server
 COPY agents ./agents
-COPY llm ./llm
+COPY llm_providers ./llm_providers
 RUN pip install .
 
 COPY config ./config

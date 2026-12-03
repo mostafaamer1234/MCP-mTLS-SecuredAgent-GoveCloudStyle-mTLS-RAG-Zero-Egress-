@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from llm import LLMProvider, LLMUnavailable
+from llm_providers import LLMProvider, LLMUnavailable
 
 from .documents import split_sentences, tokenize
 from .retriever import Hit

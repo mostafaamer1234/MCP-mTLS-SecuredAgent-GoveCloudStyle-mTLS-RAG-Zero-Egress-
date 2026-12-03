@@ -23,7 +23,7 @@ from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 from pydantic import BaseModel
 
-from llm import LLMProvider, OllamaProvider
+from llm_providers import LLMProvider, OllamaProvider
 from mcp_server.tls import ClientCerts, client_ssl_context
 
 from .executor import Executor, ExecutorConfig, StepOutcome

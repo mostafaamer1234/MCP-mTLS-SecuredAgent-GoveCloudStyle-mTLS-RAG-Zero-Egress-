@@ -19,7 +19,7 @@ from mcp.shared.exceptions import MCPError
 from agents.executor import StepStatus
 from agents.orchestrator import Agent, build_planner, mtls_http_client
 from agents.planner import FallbackPlanner, LLMPlanner
-from llm import FakeLLM, OllamaProvider
+from llm_providers import FakeLLM, OllamaProvider
 from mcp_server.audit import verify_chain
 from mcp_server.tls import ClientCerts
 from tests.conftest import mcp_session

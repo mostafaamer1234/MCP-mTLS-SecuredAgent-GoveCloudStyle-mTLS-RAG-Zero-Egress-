@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from llm import LLMProvider, OllamaProvider
+from llm_providers import LLMProvider, OllamaProvider
 
 from . import egress
 from .audit import AuditLog

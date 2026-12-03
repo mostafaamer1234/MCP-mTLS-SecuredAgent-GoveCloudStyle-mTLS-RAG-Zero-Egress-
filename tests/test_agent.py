@@ -15,7 +15,7 @@ from agents.executor import Executor, ExecutorConfig, StepStatus
 from agents.plan import Plan, ToolCall, ToolSpec, validate_plan
 from agents.planner import FallbackPlanner, KeywordPlanner, LLMPlanner, PlanningError
 from agents.verifier import verify
-from llm import FakeLLM, LLMUnavailable, OllamaProvider
+from llm_providers import FakeLLM, LLMUnavailable, OllamaProvider
 
 SEARCH_OUT = {
     "type": "object",

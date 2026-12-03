@@ -19,7 +19,7 @@ from typing import Protocol
 
 from pydantic import ValidationError
 
-from llm import LLMProvider, LLMUnavailable
+from llm_providers import LLMProvider, LLMUnavailable
 
 from .plan import LLMPlanOutput, Plan, PlanValidationError, ToolCall, ToolSpec, validate_plan
 

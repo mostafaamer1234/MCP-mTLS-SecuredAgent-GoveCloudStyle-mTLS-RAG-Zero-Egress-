@@ -181,7 +181,7 @@ mcp_server/   app.py (FastAPI), authz.py, identity.py, tls.py, policy.py, audit.
               egress.py, observability.py, server.py (MCP tools), services.py, settings.py,
               rag/ (documents, embeddings, retriever, answer)
 agents/       plan.py, planner.py, executor.py, verifier.py, orchestrator.py
-llm/          provider interface: FakeLLM, OllamaProvider
+llm_providers/ provider interface: FakeLLM, OllamaProvider
 eval/         retrieval eval set + runner
 infra/        terraform/ (GovCloud mapping)
 config/       policy.yaml (least-privilege grants by certificate identity)

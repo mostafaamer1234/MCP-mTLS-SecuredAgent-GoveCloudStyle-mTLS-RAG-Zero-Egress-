@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from eval.run_retrieval_eval import evaluate, load_cases
-from llm import FakeLLM, LLMUnavailable
+from llm_providers import FakeLLM, LLMUnavailable
 from mcp_server.rag import (
     HashingEmbedder,
     HybridRetriever,

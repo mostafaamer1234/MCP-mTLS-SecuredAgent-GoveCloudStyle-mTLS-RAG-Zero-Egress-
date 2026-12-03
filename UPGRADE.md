@@ -117,7 +117,7 @@ Command: `python -m agents.orchestrator "How do workloads reach KMS without inte
 - *Why not tokens too?* "Two credentials that aren't bound together are a bug. I'd rather have one strong identity tied to key possession. If I needed per-request scopes I'd use certificate-bound tokens (RFC 8705)."
 - *Why RRF?* "BM25 scores and cosine similarities aren't on the same scale. RRF uses only ranks, so it needs no calibration."
 - *How would this handle many replicas?* "Each task keeps its own chain and the durable copy is the archive. For one global chain I'd put a single sequencer in front of the log, or use a ledger database."
-- *What about Rillet-style ledger agents?* "The same pattern: separate draft and post permissions, validate debits = credits and an open period in code before any write, use idempotency keys, record every action in an append-only trail with a trace id, and require a human for posting."
+- *What about ledger agents in accounting software?* "The same pattern: separate draft and post permissions, validate debits = credits and an open period in code before any write, use idempotency keys, record every action in an append-only trail with a trace id, and require a human for posting."
 
 ## 6. Verification done for this upgrade
 

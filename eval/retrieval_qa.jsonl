@@ -1,0 +1,32 @@
+{"query": "How do workloads reach KMS without internet egress?", "expected": ["zero-egress/reaching-aws-services-without-the-internet#1", "zero-egress/what-zero-egress-means#1"], "kind": "lexical"}
+{"query": "Why is there no NAT gateway in the VPC?", "expected": ["zero-egress/what-zero-egress-means#1"], "kind": "lexical"}
+{"query": "Where should application secrets be stored?", "expected": ["secrets-and-keys/where-secrets-live#1"], "kind": "lexical"}
+{"query": "I committed a private key to git, is deleting it enough?", "expected": ["secrets-and-keys/keys-in-git-history#1"], "kind": "lexical"}
+{"query": "What fields should an audit record contain?", "expected": ["audit-logging/what-to-record#1"], "kind": "lexical"}
+{"query": "How does chaining hashes make a log tamper-evident?", "expected": ["audit-logging/tamper-evidence#1"], "kind": "lexical"}
+{"query": "What happens to a client without a certificate during the TLS handshake?", "expected": ["mtls-identity/why-mutual-tls#1", "mtls-identity/enforcing-client-certificates#1"], "kind": "lexical"}
+{"query": "How should a tool server handle prompt injection in retrieved documents?", "expected": ["mcp-tool-security/prompt-injection-and-tool-misuse#1"], "kind": "lexical"}
+{"query": "How are posted journal entries corrected?", "expected": ["ledger-controls/immutable-journal-entries#1"], "kind": "lexical"}
+{"query": "Can the agent that drafts an entry also approve it?", "expected": ["ledger-controls/segregation-of-duties#1"], "kind": "lexical"}
+{"query": "What checks run before a journal entry is posted?", "expected": ["ledger-controls/validation-before-posting#1"], "kind": "lexical"}
+{"query": "How do servers learn that a certificate was revoked?", "expected": ["certificate-lifecycle/revocation#1"], "kind": "lexical"}
+{"query": "Where does API Gateway read its mutual TLS trust store from?", "expected": ["certificate-lifecycle/trust-stores#1"], "kind": "lexical"}
+{"query": "Which security signals deserve alarms?", "expected": ["observability/metrics-and-alarms#1"], "kind": "lexical"}
+{"query": "stop retried requests from booking the same payment twice", "expected": ["ledger-controls/idempotent-writes#1"], "kind": "paraphrase"}
+{"query": "fixing an incorrect ledger posting without editing history", "expected": ["ledger-controls/immutable-journal-entries#1"], "kind": "paraphrase"}
+{"query": "expiring credentials quickly so a leaked key is useless sooner", "expected": ["certificate-lifecycle/short-lived-certificates#1"], "kind": "paraphrase"}
+{"query": "following one agent run across logs and audit entries", "expected": ["observability/trace-context#1"], "kind": "paraphrase"}
+{"query": "too many distinct label values in monitoring", "expected": ["observability/cardinality#1"], "kind": "paraphrase"}
+{"query": "blocking unexpected outbound calls from inside the process", "expected": ["zero-egress/defense-in-depth-inside-the-application#1"], "kind": "paraphrase"}
+{"query": "keeping language model prompts inside the network boundary", "expected": ["zero-egress/model-hosting-under-zero-egress#1"], "kind": "paraphrase"}
+{"query": "immutable archival of audit records", "expected": ["audit-logging/shipping-and-retention#1"], "kind": "paraphrase"}
+{"query": "querying logs by field instead of parsing text", "expected": ["observability/structured-logs#1"], "kind": "paraphrase"}
+{"query": "agents should only get the permissions they need", "expected": ["mcp-tool-security/least-privilege-for-agents#1"], "kind": "paraphrase"}
+{"query": "protecting a local HTTP endpoint from DNS rebinding", "expected": ["mcp-tool-security/transport-protections#1"], "kind": "paraphrase"}
+{"query": "storing hashed tokens instead of plaintext", "expected": ["secrets-and-keys/token-storage#1"], "kind": "paraphrase"}
+{"query": "duplicated postings after retrying", "expected": ["ledger-controls/idempotent-writes#1"], "kind": "morphology"}
+{"query": "tampering with logged records", "expected": ["audit-logging/tamper-evidence#1"], "kind": "morphology"}
+{"query": "expiration of workload certs", "expected": ["certificate-lifecycle/short-lived-certificates#1"], "kind": "morphology"}
+{"query": "reversal of mistaken postings", "expected": ["ledger-controls/immutable-journal-entries#1"], "kind": "morphology"}
+{"query": "revoking compromised certs", "expected": ["certificate-lifecycle/revocation#1"], "kind": "morphology"}
+{"query": "validating balanced debits and credits", "expected": ["ledger-controls/validation-before-posting#1"], "kind": "morphology"}

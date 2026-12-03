@@ -6,6 +6,7 @@ certs/
 # Runtime output
 logs/
 *.jsonl
+!eval/*.jsonl
 
 # Python
 __pycache__/

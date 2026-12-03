@@ -8,6 +8,7 @@ and if a plan names one anyway, validation rejects it before a request is sent.
 
 from __future__ import annotations
 
+import json
 from typing import Any, Literal
 
 from jsonschema import Draft202012Validator
@@ -70,9 +71,15 @@ class PlanValidationError(ValueError):
 
 
 def validate_plan(plan: Plan | LLMPlanOutput, catalog: dict[str, ToolSpec], max_steps: int = MAX_STEPS) -> None:
-    """Reject unknown tools, too many steps, and arguments that do not match the tool's input schema."""
+    """Reject unknown tools, too many or repeated steps, and arguments that do not match the tool's input schema."""
     if len(plan.steps) > max_steps:
         raise PlanValidationError(f"plan has {len(plan.steps)} steps; the limit is {max_steps}")
+    seen: dict[str, str] = {}
+    for step in plan.steps:  # small models like to repeat themselves; a repeated call adds cost, not evidence
+        key = f"{step.tool}:{json.dumps(step.arguments, sort_keys=True)}"
+        if key in seen:
+            raise PlanValidationError(f"{step.id} repeats {seen[key]} (same tool and arguments)")
+        seen[key] = step.id
     for step in plan.steps:
         spec = catalog.get(step.tool)
         if spec is None:

@@ -21,7 +21,7 @@ from pydantic import ValidationError
 
 from llm import LLMProvider, LLMUnavailable
 
-from .plan import MAX_STEPS, LLMPlanOutput, Plan, PlanValidationError, ToolCall, ToolSpec, validate_plan
+from .plan import LLMPlanOutput, Plan, PlanValidationError, ToolCall, ToolSpec, validate_plan
 
 log = logging.getLogger("govmcp.agent.planner")
 
@@ -34,7 +34,7 @@ SYSTEM_PROMPT = (
     "You are the planner for a security-sensitive agent. Choose the smallest sequence of tool calls "
     "that accomplishes the task, using only the tools listed. Reply with JSON only, matching the schema. "
     "Each step has an id (s1, s2, ...), a tool name, arguments that match the tool's input schema, and a short reason. "
-    "Never invent tools or arguments."
+    "Never invent tools or arguments, and never repeat a call: one answer call per distinct question is enough."
 )
 
 
@@ -67,14 +67,16 @@ class KeywordPlanner:
 
 
 class LLMPlanner:
-    def __init__(self, provider: LLMProvider, *, max_steps: int = MAX_STEPS, repairs: int = 1):
+    def __init__(self, provider: LLMProvider, *, max_steps: int = 4, repairs: int = 1):
         self.provider = provider
         self.max_steps = max_steps
         self.repairs = repairs
 
     def _prompt(self, task: str, catalog: dict[str, ToolSpec], error: str | None) -> str:
         tools = [{"name": s.name, "description": s.description, "input_schema": s.input_schema} for s in catalog.values()]
-        prompt = f"Tools:\n{json.dumps(tools, indent=1)}\n\nTask: {task}\n\nReturn at most {self.max_steps} steps."
+        prompt = (
+            f"Tools:\n{json.dumps(tools, indent=1)}\n\nTask: {task}\n\nUse as few steps as possible (one or two is typical; never more than {self.max_steps})."
+        )
         if error:
             prompt += f"\n\nYour previous plan was rejected: {error}\nReturn a corrected plan."
         return prompt

@@ -74,7 +74,8 @@ def test_llm_planner_repairs_once_then_gives_up():
         "not json at all",
         llm_plan({"id": "s1", "tool": "search_docs", "arguments": {"query": 42}}),  # wrong type
         llm_plan({"id": "s1", "tool": "search_docs", "arguments": {"query": "x", "shell": "rm -rf /"}}),  # unknown arg
-        llm_plan(*[{"id": f"s{i}", "tool": "search_docs", "arguments": {"query": "x"}} for i in range(1, 9)]),  # too many steps
+        llm_plan(*[{"id": f"s{i}", "tool": "search_docs", "arguments": {"query": f"x{i}"}} for i in range(1, 9)]),  # too many steps
+        llm_plan(*[{"id": f"s{i}", "tool": "rag_answer", "arguments": {"query": "same"}} for i in (1, 2)]),  # repeated call
     ],
 )
 def test_invalid_llm_plans_fall_back_to_keywords(raw):
